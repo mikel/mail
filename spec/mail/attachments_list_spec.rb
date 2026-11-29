@@ -329,6 +329,37 @@ limitMAIL
   end
 end
 
+RSpec.describe "attachment filenames" do
+  it "keeps a quote or line break inside the filename parameter" do
+    mail = Mail.new
+    mail.attachments["a.sh\";\r\n\r\ndummy.txt"] = "echo hi"
+
+    disposition = mail.parts.last[:content_disposition]
+    expect(disposition.parameters.keys).to eq ['filename']
+    expect(disposition.encoded).not_to include("\r\n\r\n")
+    expect(mail.attachments.first.filename).to eq 'a.sh%22;%0D%0A%0D%0Adummy.txt'
+    expect(mail.parts.last.decoded).to eq "echo hi"
+  end
+
+  it "keeps a backslash in the filename and still closes the parameter" do
+    mail = Mail.new
+    mail.attachments['file\name.txt'] = "ok"
+    mail.attachments['trailing\\'] = "ok"
+
+    expect(mail.attachments[0].filename).to eq 'file\name.txt'
+    expect(mail.attachments[1].filename).to eq 'trailing%5C'
+    expect(mail.parts[1][:content_disposition].parameters.keys).to eq ['filename']
+  end
+
+  it "does not let a filename replace the disposition parameters" do
+    mail = Mail.new
+    mail.attachments['a.sh"; dummy=1; filename="note.txt'] = "echo hi"
+
+    expect(mail.parts.last[:content_disposition].parameters.keys).to eq ['filename']
+    expect(mail.attachments.first.filename).to eq 'a.sh%22; dummy=1; filename=%22note.txt'
+  end
+end
+
 RSpec.describe "attachment order" do
   it "should be preserved instead  when content type exists" do
     mail = Mail.new do
