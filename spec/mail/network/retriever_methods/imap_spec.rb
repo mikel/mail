@@ -114,6 +114,30 @@ RSpec.describe "IMAP Retriever" do
 
       expect(messages[0].raw_source).to eq MockIMAP.examples.map { |m| m.attr['RFC822'] }[1]
     end
+
+    it "fetches a uid without searching and skips a missing uid" do
+      imap = MockIMAP.new
+      imap.define_singleton_method(:uid_search) { |*| raise "uid lookup should not search" }
+      imap.define_singleton_method(:uid_fetch) do |set, _attr|
+        next nil if set == 42
+        next [] if set == 43
+        [self.class.examples[set]]
+      end
+      original_new = Net::IMAP.method(:new)
+      Net::IMAP.define_singleton_method(:new) { |*| imap }
+      begin
+        messages = Mail.find(:uid => 1)
+        expect(messages.map { |message| message.raw_source }).to eq [MockIMAP.examples[1].attr["RFC822"]]
+
+        yielded = []
+        Mail.find(:uid => 42) { |message| yielded << message }
+        expect(yielded).to eq []
+        expect(Mail.find(:uid => 42)).to eq []
+        expect(Mail.find(:uid => 43)).to eq []
+      ensure
+        Net::IMAP.define_singleton_method(:new) { |*args| original_new.call(*args) }
+      end
+    end
     it "should find the last 10 messages by default" do
       messages = Mail.find
 
