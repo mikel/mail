@@ -103,6 +103,9 @@ module Mail
       decoded_string = decoded.to_s
       should_encode  = !decoded_string.ascii_only?
       if should_encode
+        # The first encoded-word also has to fit after the field name.
+        budget = 78 - prepend - 7 - encoding.length
+        budget = 1 if budget < 1
         first = true
         words = decoded_string.split(/[ \t]/).map do |word|
           if first
@@ -110,10 +113,12 @@ module Mail
           else
             word = " #{word}"
           end
-          if !word.ascii_only?
-            word
-          else
+          if word.ascii_only?
             word.scan(/.{7}|.+$/)
+          else
+            # A long non-ASCII word was left whole, so one encoded-word
+            # grew past the header line limit.
+            chunk_encoded(word, budget)
           end
         end.flatten
       else
@@ -163,6 +168,21 @@ module Mail
         prepend = 0
       end
       folded_lines
+    end
+
+    def chunk_encoded(word, budget)
+      chunks = []
+      current = +""
+      word.each_char do |char|
+        if current.empty? || encode(current + char).bytesize <= budget
+          current << char
+        else
+          chunks << current
+          current = char.dup
+        end
+      end
+      chunks << current unless current.empty?
+      chunks
     end
 
     def encode(value)
