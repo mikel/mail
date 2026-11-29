@@ -22,6 +22,7 @@ Code Improvements:
 
 Bug Fixes:
 
+* Return an empty array when an address field cannot be parsed
 * Regression: Preserve message-level charset when adding parts (related to Rails ActionMailer) @shields
 * Regression: Adding a part should not reset the mail's charset to nil @railsbob
 

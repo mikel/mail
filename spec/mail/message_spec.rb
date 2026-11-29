@@ -2283,4 +2283,16 @@ RSpec.describe Mail::Message do
     end
   end
 
+  describe "address readers" do
+    it "returns an array when the address cannot be parsed" do
+      message = Mail.new
+      message.to = "mailto:hello@example.com"
+      expect(message.to).to eq []
+
+      message = Mail.new
+      message.to = "hello@example.com"
+      expect(message.to).to eq ["hello@example.com"]
+    end
+  end
+
 end

@@ -505,7 +505,7 @@ module Mail
     #  mail.bcc << 'ada@test.lindsaar.net'
     #  mail.bcc #=> ['mikel@test.lindsaar.net', 'ada@test.lindsaar.net']
     def bcc( val = nil )
-      default :bcc, val
+      address_list :bcc, val
     end
 
     # Sets the Bcc value of the mail object, pass in a string of the field
@@ -546,7 +546,7 @@ module Mail
     #  mail.cc << 'ada@test.lindsaar.net'
     #  mail.cc #=> ['mikel@test.lindsaar.net', 'ada@test.lindsaar.net']
     def cc( val = nil )
-      default :cc, val
+      address_list :cc, val
     end
 
     # Sets the Cc value of the mail object, pass in a string of the field
@@ -663,7 +663,7 @@ module Mail
     #  mail.from << 'ada@test.lindsaar.net'
     #  mail.from #=> ['mikel@test.lindsaar.net', 'ada@test.lindsaar.net']
     def from( val = nil )
-      default :from, val
+      address_list :from, val
     end
 
     # Sets the From value of the mail object, pass in a string of the field
@@ -793,7 +793,7 @@ module Mail
     #  mail.reply_to << 'ada@test.lindsaar.net'
     #  mail.reply_to #=> ['mikel@test.lindsaar.net', 'ada@test.lindsaar.net']
     def reply_to( val = nil )
-      default :reply_to, val
+      address_list :reply_to, val
     end
 
     # Sets the Reply-To value of the mail object, pass in a string of the field
@@ -1186,7 +1186,7 @@ module Mail
     #  mail.to << 'ada@test.lindsaar.net'
     #  mail.to #=> ['mikel@test.lindsaar.net', 'ada@test.lindsaar.net']
     def to( val = nil )
-      default :to, val
+      address_list :to, val
     end
 
     # Sets the To value of the mail object, pass in a string of the field
@@ -1215,6 +1215,15 @@ module Mail
         field.default
       end
     end
+
+    # Address fields return an array. An unparsed value is an unstructured
+    # string, which breaks callers that always iterate the recipients.
+    def address_list(sym, val = nil)
+      value = default(sym, val)
+      return value if val
+      value.is_a?(String) ? [] : value
+    end
+    private :address_list
 
     # Sets the body object of the message object.
     #
