@@ -22,6 +22,9 @@ module Mail
     #  a.addresses    #=> [#<Mail::Address:14943130 Address: |ada@test.lindsaar.net...
     #  a.group_names  #=> ["My Group"]
     def initialize(string)
+      # A comment jammed against a comma, as in "a@b.com,(comment) c@d.com",
+      # drops the following address. The same list with a space parses.
+      string = string.gsub(/,(?=\()/, ', ') if string.is_a?(String)
       address_list = Parsers::AddressListsParser.parse(string)
       @addresses = address_list.addresses.map { |a| Address.new(a) }
       @group_names = address_list.group_names

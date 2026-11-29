@@ -118,6 +118,15 @@ RSpec.describe Mail::AddressList do
       expect(list.group_names).to eq ["my_group"]
     end
 
+    it "keeps an address when a comment follows a comma with no space" do
+      list = Mail::AddressList.new('name1@example.com,(comment) name2@example.com,name3@example.com')
+      expect(list.addresses.map(&:address)).to eq [
+        'name1@example.com',
+        'name2@example.com',
+        'name3@example.com'
+      ]
+    end
+
     it 'should handle wrongly Q encoded email addresses' do
       q_encoded = '"John Doe" <=?UTF-8?Q?spoof?Q?agent?=@example.com>'
       list = Mail::AddressList.new(q_encoded)
