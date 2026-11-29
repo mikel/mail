@@ -246,6 +246,21 @@ RSpec.describe "have_sent_email" do
     end
   end
 
+  context "when optional fields are absent" do
+    before(:each) do
+      Mail::TestMailer.deliveries.clear
+      Mail::TestMailer.deliveries << Mail.new
+    end
+
+    it { is_expected.not_to have_sent_email.from('phil@example.com') }
+    it { is_expected.not_to have_sent_email.to('bob@example.com') }
+    it { is_expected.not_to have_sent_email.cc('mom@example.com') }
+    it { is_expected.not_to have_sent_email.bcc('alice@example.com') }
+    it { is_expected.not_to have_sent_email.with_html('Here is the html-part') }
+    it { is_expected.not_to have_sent_email.with_text('Here is the text-part') }
+    it { is_expected.not_to have_sent_email.with_attachments(any_attachment) }
+  end
+
   context "with html-mail" do
     before(:each) do
       Mail::TestMailer.deliveries.clear
