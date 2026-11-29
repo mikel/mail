@@ -180,6 +180,96 @@ ENDPART
         expect(@delivery_report.diagnostic_code).to be_nil
       end
     end
+
+    context "with several recipients" do
+      before do
+        @delivery_report = Mail::Part.new(Mail::Utilities.to_crlf(<<~ENDPART))
+Content-Type: message/delivery-status
+
+Reporting-MTA: dns; mail12.rrrr.com.au
+
+Final-Recipient: RFC822; ok@example.com
+Action: delivered
+Status: 2.0.0
+
+Final-Recipient: RFC822; edwin@zzzzzzz.com
+Action: failed
+Status: 5.1.1
+ENDPART
+      end
+
+      it "is bounced when a later recipient failed" do
+        expect(@delivery_report.action).to eq ["delivered", "failed"]
+        expect(@delivery_report).to be_bounced
+      end
+
+      it "is not retryable when a later recipient is permanent" do
+        expect(@delivery_report.error_status).to eq ["2.0.0", "5.1.1"]
+        expect(@delivery_report).not_to be_retryable
+      end
+    end
+
+    context "with a temporary failure before a permanent one" do
+      before do
+        @delivery_report = Mail::Part.new(Mail::Utilities.to_crlf(<<~ENDPART))
+Content-Type: message/delivery-status
+
+Reporting-MTA: dns; mail12.rrrr.com.au
+
+Final-Recipient: RFC822; full@example.com
+Action: delayed
+Status: 4.2.2
+
+Final-Recipient: RFC822; edwin@zzzzzzz.com
+Action: failed
+Status: 5.1.1
+ENDPART
+      end
+
+      it "is bounced and not retryable in either recipient order" do
+        expect(@delivery_report).to be_bounced
+        expect(@delivery_report).not_to be_retryable
+
+        reversed = Mail::Part.new(Mail::Utilities.to_crlf(<<~ENDPART))
+Content-Type: message/delivery-status
+
+Reporting-MTA: dns; mail12.rrrr.com.au
+
+Final-Recipient: RFC822; edwin@zzzzzzz.com
+Action: failed
+Status: 5.1.1
+
+Final-Recipient: RFC822; full@example.com
+Action: delayed
+Status: 4.2.2
+ENDPART
+        expect(reversed).to be_bounced
+        expect(reversed).not_to be_retryable
+      end
+    end
+
+    context "with only temporary recipient statuses" do
+      before do
+        @delivery_report = Mail::Part.new(Mail::Utilities.to_crlf(<<~ENDPART))
+Content-Type: message/delivery-status
+
+Reporting-MTA: dns; mail12.rrrr.com.au
+
+Final-Recipient: RFC822; ok@example.com
+Action: delivered
+Status: 2.0.0
+
+Final-Recipient: RFC822; full@example.com
+Action: delayed
+Status: 4.2.2
+ENDPART
+      end
+
+      it "is not bounced and stays retryable" do
+        expect(@delivery_report).not_to be_bounced
+        expect(@delivery_report).to be_retryable
+      end
+    end
   end
 
   it "should correctly parse plain text raw source and not truncate after newlines - issue 208" do

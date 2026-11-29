@@ -123,6 +123,41 @@ RSpec.describe "multipart/report emails" do
       end
     end
 
+    describe "several recipients" do
+      before(:each) do
+        @mail = Mail.new(<<~MAIL)
+From: mailer-daemon@example.com
+To: sender@example.com
+Subject: delivery status
+Content-Type: multipart/report; report-type=delivery-status; boundary="bnd"
+
+--bnd
+Content-Type: text/plain; charset=utf-8
+
+hello
+--bnd
+Content-Type: message/delivery-status
+
+Reporting-MTA: dns; mx.example.com
+
+Final-Recipient: rfc822; ok@example.com
+Action: delivered
+Status: 2.0.0
+
+Final-Recipient: rfc822; bad@example.com
+Action: failed
+Status: 5.1.1
+--bnd--
+MAIL
+      end
+
+      it "is bounced and not retryable when a later recipient failed" do
+        expect(@mail.error_status).to eq ["2.0.0", "5.1.1"]
+        expect(@mail).to be_bounced
+        expect(@mail).not_to be_retryable
+      end
+    end
+
   end
 
 end

@@ -52,11 +52,7 @@ module Mail
     end
 
     def bounced?
-      if action.is_a?(Array)
-        !!(action.first =~ /failed/i)
-      else
-        !!(action =~ /failed/i)
-      end
+      Array(action).any? { |entry| entry =~ /failed/i }
     end
 
 
@@ -83,7 +79,7 @@ module Mail
     end
 
     def retryable?
-      !(error_status =~ /^5/)
+      Array(error_status).none? { |status| status =~ /^5/ }
     end
 
     private
