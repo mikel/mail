@@ -127,6 +127,33 @@ RSpec.describe Mail::Message do
       end
     end
 
+    it "parses a message whose bytes are not valid in its encoding" do
+      apostrophe = [0x92].pack("C")
+      raw = [
+        "From sender@example.com Mon Jan 1 00:00:00 2024",
+        "Content-Type: text/plain; charset=WINDOWS-1252",
+        "Subject: haven#{apostrophe}t",
+        "",
+        "haven#{apostrophe}t",
+        ""
+      ].join("\r\n").force_encoding(Encoding::UTF_8)
+      expect(raw.valid_encoding?).to be false
+
+      mail = Mail.new(raw)
+      expect(mail.raw_envelope).to eq "sender@example.com Mon Jan 1 00:00:00 2024"
+      expect(mail.subject.b).to include(apostrophe)
+      expect(mail.body.decoded.b).to include(apostrophe)
+
+      without_from = [
+        "Content-Type: text/plain; charset=WINDOWS-1252",
+        "Subject: haven#{apostrophe}t",
+        "",
+        "haven#{apostrophe}t",
+        ""
+      ].join("\r\n").force_encoding(Encoding::UTF_8)
+      expect { Mail.new(without_from) }.not_to raise_error
+    end
+
     it "should be able to parse a large email without raising an exception" do
       m = Mail.new
       m.add_file(:filename => "attachment.data", :content => "a" * (8 * 1024 * 1024))

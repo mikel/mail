@@ -2019,9 +2019,15 @@ module Mail
 
     def set_envelope_header
       raw_string = raw_source.to_s
-      if match_data = raw_string.match(/\AFrom\s+([^:\s]#{Constants::TEXT}*)#{Constants::LAX_CRLF}/m)
+      # A raw message can carry bytes that are illegal in its encoding, such as
+      # a Windows-1252 apostrophe tagged as UTF-8. Match the mbox From_ line on
+      # a binary copy so that scan does not raise before the message is parsed.
+      scanned = raw_string.valid_encoding? ? raw_string : raw_string.dup.force_encoding(Encoding::BINARY)
+      if match_data = scanned.match(/\AFrom\s+([^:\s]#{Constants::TEXT}*)#{Constants::LAX_CRLF}/m)
         set_envelope(match_data[1])
-        self.raw_source = raw_string.sub(match_data[0], "")
+        self.raw_source = scanned.sub(match_data[0], "")
+      elsif !raw_string.valid_encoding?
+        self.raw_source = scanned
       end
     end
 
