@@ -118,6 +118,17 @@ RSpec.describe Mail::ContentTypeField do
       expect(c.sub_type).to eq 'delivery-status'
     end
 
+    it "reads an unquoted encoded name when the media type contains a period" do
+      [
+        'Content-Type: text/pla.in; name==?utf-8?B?dGVzdC50eHQ=?=',
+        'Content-Type: application/vnd.ms-excel; name==?utf-8?B?dGVzdC50eHQ?='
+      ].each do |header|
+        part = Mail::Part.new(header)
+        expect(part.mime_type).to eq header.split(':', 2).last.split(';', 2).first.strip
+        expect(part.filename).to eq 'test.txt'
+      end
+    end
+
     it "should wrap a filename in double quotation marks only if the filename contains spaces and does not already have double quotation marks" do
       c = Mail::ContentTypeField.new('text/plain; name=This is a bad filename.txt')
       expect(c.value).to eq 'text/plain; name="This is a bad filename.txt"'
