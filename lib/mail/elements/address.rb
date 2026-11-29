@@ -97,6 +97,7 @@ module Mail
     #  a.display_name = 'Mikel Lindsaar'
     #  a.format #=> 'Mikel Lindsaar <mikel@test.lindsaar.net>'
     def display_name=( str )
+      @display_name_explicit = true
       @display_name = str.nil? ? nil : str.dup # in case frozen
     end
 
@@ -183,6 +184,8 @@ module Mail
     def parse(value = nil)
       @parsed = true
       @data = nil
+      @format_comments = nil
+      @display_name = nil unless @display_name_explicit
 
       case value
       when Mail::Parsers::AddressListsParser::AddressStruct

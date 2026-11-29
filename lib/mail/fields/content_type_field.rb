@@ -20,6 +20,7 @@ module Mail
     end
 
     def initialize(value = nil, charset = nil)
+      @initializing = true
       if value.is_a? Array
         @main_type = value[0]
         @sub_type = value[1]
@@ -31,6 +32,23 @@ module Mail
       end
 
       super ensure_filename_quoted(value), charset
+    ensure
+      @initializing = false
+    end
+
+    def value=(value)
+      unless @initializing
+        @main_type = nil
+        @sub_type = nil
+        @parameters = nil
+        @filename = nil
+      end
+      super
+    end
+
+    def initialize_copy(original)
+      super
+      @parameters = ParameterHash.new(@parameters) if @parameters
     end
 
     def element
@@ -68,7 +86,7 @@ module Mail
     end
 
     def parameters
-      unless defined? @parameters
+      unless @parameters
         @parameters = ParameterHash.new
         element.parameters.each { |p| @parameters.merge!(p) }
       end
@@ -107,6 +125,8 @@ module Mail
       if name.to_s =~ /(\w+)=/
         self.parameters[$1] = args.first
         @value = "#{content_type}; #{stringify(parameters)}"
+        @element = nil
+        @filename = nil
       else
         super
       end

@@ -229,6 +229,11 @@ module Mail
       @field = create_field(name, val, @charset)
     end
 
+    def initialize_copy(original)
+      super
+      @field = @field.dup if @field
+    end
+
     def to_s
       field.to_s
     end

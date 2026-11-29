@@ -17,6 +17,12 @@ module Mail
       @element ||= Mail::ContentDispositionElement.new(value)
     end
 
+    def value=(value)
+      @filename = nil
+      @parameters = nil
+      super
+    end
+
     def disposition_type
       element.disposition_type
     end

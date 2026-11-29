@@ -27,6 +27,11 @@ module Mail
       @element ||= Mail::ReceivedElement.new(value)
     end
 
+    def value=(value)
+      @datetime = nil
+      super
+    end
+
     def date_time
       @datetime ||= element.date_time
     end
