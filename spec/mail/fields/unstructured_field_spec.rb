@@ -149,6 +149,14 @@ RSpec.describe Mail::UnstructuredField do
       lines.each { |line| expect(line.length).to be < 78 }
     end
 
+    it "folds a long non-ascii word" do
+      string = "テストです" + "あ" * 80 + "よよよ"
+      field = Mail::UnstructuredField.new("Subject", string)
+      encoded = field.encoded
+      expect(encoded.lines.map { |line| line.bytesize }).to all(be <= 78)
+      expect(Mail.new(encoded).subject).to eq string
+    end
+
     it "should fold itself if it is non us-ascii" do
       string = "This is あ really long string This is あ really long string This is あ really long string This is あ really long string This is あ really long string"
       @field = Mail::UnstructuredField.new("Subject", string)
