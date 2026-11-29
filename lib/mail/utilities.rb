@@ -415,6 +415,17 @@ module Mail
       [Utilities.encode_base64(str), encoding]
     end
 
+    def Utilities.decode_charset_bytes(bytes, charset)
+      decoded = begin
+        charset_encoder.encode(bytes.dup, charset)
+      rescue Encoding::UndefinedConversionError, ArgumentError, Encoding::ConverterNotFoundError, Encoding::InvalidByteSequenceError
+        warn "WARNING: Encoding conversion failed #{$!}"
+        bytes.dup.force_encoding(Encoding::UTF_8)
+      end
+      decoded.force_encoding(Encoding::UTF_8) if decoded.encoding == Encoding::ASCII_8BIT
+      transcode_to_scrubbed_utf8(decoded)
+    end
+
     def Utilities.b_value_decode(str)
       b_decoded = str.gsub(/=\?([^?]+)\?[Bb]\?([^?]*)\?=/m) do |match|
         charset = $1

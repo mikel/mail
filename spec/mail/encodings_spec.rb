@@ -438,6 +438,19 @@ RSpec.describe Mail::Encodings do
       expect(Mail::Encodings.value_decode(string)).to eq result
     end
 
+    it "decodes a multibyte character split across encoded-words" do
+      string = '=?utf-8?B?WFhYWFhYWCAtIDUgcGVyc29ubmVzIHZvdXMgb250IG5vbW3D?= =?utf-8?B?qSBndWlkZQ==?='
+      expect(Mail::Encodings.value_decode(string)).to eq "XXXXXXX - 5 personnes vous ont nommé guide"
+
+      mail = Mail.new
+      mail.subject = string
+      mail.to = string
+      mail.from = string
+      expect(mail.subject).to eq "XXXXXXX - 5 personnes vous ont nommé guide"
+      expect(mail.to).to eq "XXXXXXX - 5 personnes vous ont nommé guide"
+      expect(mail.from).to eq "XXXXXXX - 5 personnes vous ont nommé guide"
+    end
+
     it "should detect a multiple encoded Base64 string to the decoded string" do
       string = '=?UTF-8?B?VGhpcyBpcyDjgYIgc3RyaW5n?==?UTF-8?B?VGhpcyBpcyDjgYIgc3RyaW5n?='
       result = "This is あ stringThis is あ string"
