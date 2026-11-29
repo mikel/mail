@@ -243,51 +243,15 @@ module Mail
       #
       # Passing +true+ will forcibly tidy all bytes, assuming that the string's encoding is entirely CP1252 or ISO-8859-1.
       def tidy_bytes(string, force = false)
-        if force
-          return string.unpack("C*").map do |b|
-            tidy_byte(b)
-          end.flatten.compact.pack("C*").unpack("U*").pack("U*")
-        end
-
         bytes = string.unpack("C*")
-        conts_expected = 0
-        last_lead = 0
-
-        bytes.each_index do |i|
-
-          byte          = bytes[i]
-          is_cont       = byte > 127 && byte < 192
-          is_lead       = byte > 191 && byte < 245
-          is_unused     = byte > 240
-          is_restricted = byte > 244
-
-          # Impossible or highly unlikely byte? Clean it.
-          if is_unused || is_restricted
-            bytes[i] = tidy_byte(byte)
-          elsif is_cont
-            # Not expecting contination byte? Clean up. Otherwise, now expect one less.
-            conts_expected == 0 ? bytes[i] = tidy_byte(byte) : conts_expected -= 1
-          else
-            if conts_expected > 0
-              # Expected continuation, but got ASCII or leading? Clean backwards up to
-              # the leading byte.
-              (1..(i - last_lead)).each {|j| bytes[i - j] = tidy_byte(bytes[i - j])}
-              conts_expected = 0
-            end
-            if is_lead
-              # Final byte is leading? Clean it.
-              if i == bytes.length - 1
-                bytes[i] = tidy_byte(bytes.last)
-              else
-                # Valid leading byte? Expect continuations determined by position of
-                # first zero bit, with max of 3.
-                conts_expected = byte < 224 ? 1 : byte < 240 ? 2 : 3
-                last_lead = i
-              end
-            end
-          end
+        if force
+          bytes = bytes.map { |b| tidy_byte(b) }
+        else
+          bytes = tidy_utf8(bytes)
         end
-        bytes.empty? ? "" : bytes.flatten.compact.pack("C*").unpack("U*").pack("U*")
+        return "" if bytes.empty?
+
+        bytes.flatten.compact.pack("C*").unpack("U*").pack("U*")
       end
 
       # Returns the KC normalization of the string by default. NFKC is considered the best normalization form for
@@ -385,6 +349,66 @@ module Mail
       end
 
       private
+
+      # Keep a sequence only when it is a complete, non-overlong codepoint in
+      # range. A bad lead is cleaned by itself so it cannot swallow the next
+      # character. Leads are C2..F4; F1..F4 are valid, not unused.
+      def tidy_utf8(bytes)
+        cleaned = []
+        index = 0
+        while index < bytes.length
+          length = valid_utf8_sequence_length(bytes, index)
+          if length
+            cleaned.concat(bytes[index, length])
+            index += length
+          else
+            cleaned.concat(tidy_byte(bytes[index]))
+            index += 1
+          end
+        end
+        cleaned
+      end
+
+      def valid_utf8_sequence_length(bytes, index)
+        lead = bytes[index]
+        return 1 if lead < 0x80
+
+        expected = if lead <= 0xDF
+          return nil if lead < 0xC2
+          2
+        elsif lead <= 0xEF
+          3
+        elsif lead <= 0xF4
+          4
+        else
+          return nil
+        end
+        return nil if index + expected > bytes.length
+
+        following = bytes[index + 1, expected - 1]
+        return nil unless following.all? { |byte| byte >= 0x80 && byte <= 0xBF }
+
+        second = following[0]
+        return nil if lead == 0xE0 && second < 0xA0
+        return nil if lead == 0xED && second > 0x9F
+        return nil if lead == 0xF0 && second < 0x90
+        return nil if lead == 0xF4 && second > 0x8F
+
+        codepoint = utf8_codepoint(lead, following)
+        return nil if codepoint > 0x10FFFF || (codepoint >= 0xD800 && codepoint <= 0xDFFF)
+
+        expected
+      end
+
+      def utf8_codepoint(lead, following)
+        if following.length == 1
+          ((lead & 0x1F) << 6) | (following[0] & 0x3F)
+        elsif following.length == 2
+          ((lead & 0x0F) << 12) | ((following[0] & 0x3F) << 6) | (following[1] & 0x3F)
+        else
+          ((lead & 0x07) << 18) | ((following[0] & 0x3F) << 12) | ((following[1] & 0x3F) << 6) | (following[2] & 0x3F)
+        end
+      end
 
       def tidy_byte(byte)
         if byte < 160
