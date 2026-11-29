@@ -74,6 +74,14 @@ RSpec.describe Mail::FromField do
     expect(t.encoded).to eq "From: =?UTF-8?B?Rm9vIMOhw6vDtCDDrsO8?= <extended@example.net>\r\n"
   end
 
+  it "parses a folded encoded-word From as an address" do
+    raw = "From: =?UTF-8?B?Ik1vbnRlLUNhcmxvIFNvY2nDqXTDqSBkZXMgQmFpbnMgZGUgTWVyIiA8?=\r\n =?UTF-8?B?Y29udGFjdEB3ZWxjb21lLW1vbnRlY2FybG9zYm0uY29tPg==?=\r\n\r\n"
+    mail = Mail.new(raw)
+    expect(mail[:from].field).to be_a(Mail::FromField)
+    expect(mail.from).to eq ["contact@welcome-montecarlosbm.com"]
+    expect(mail[:from].display_names).to eq ["Monte-Carlo Société des Bains de Mer"]
+  end
+
   it "should work with combinations of quotes and non ascii" do
     t = Mail::FromField.new('" „Floć Žama“ Rain Shelter \"Floć Žama-Rain Shelter\"" <no-reply@example.com>')
     expect(t.decoded).to eq '"„Floć Žama“ Rain Shelter \"Floć Žama-Rain Shelter\"" <no-reply@example.com>'
