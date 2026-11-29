@@ -36,6 +36,22 @@ RSpec.describe Mail::MessageIdsElement do
     expect(msg_ids.message_id).to eq '1234@test.lindsaar.net'
   end
 
+  it "drops folding whitespace from a message id" do
+    [
+      "Message-ID: <foo@example.com>\r\n",
+      "Message-ID: <  foo@\t example.com> \r\n",
+      "Message-ID: \r\n <\r\n\t foo \r\n @example.com>\r\n",
+      "Message-ID: < foo\r\n @ example.com\r\n >\r\n"
+    ].each do |raw|
+      expect(Mail.new(raw).message_id).to eq "foo@example.com"
+    end
+  end
+
+  it "keeps a space that is inside a quoted message id" do
+    element = Mail::MessageIdsElement.new(%q{<"foo bar"@example.com>})
+    expect(element.message_id).to eq '"foo bar"@example.com'
+  end
+
   it "should not fail to parse a message id with dots in it" do
     text = "<4afb664ca3078_48dc..fdbe32b865532b@ax-desktop.mail>"
     m = Mail::MessageIdsElement.new(text)
