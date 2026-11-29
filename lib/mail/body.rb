@@ -180,7 +180,7 @@ module Mail
       if !Encodings.defined?(encoding)
         raise UnknownEncodingType, "Don't know how to decode #{encoding}, please call #encoded and decode it yourself."
       else
-        Encodings.get_encoding(encoding).decode(raw_source)
+        tag_decoded_charset Encodings.get_encoding(encoding).decode(raw_source)
       end
     end
 
@@ -214,6 +214,10 @@ module Mail
 
     # Returns and sets the original character encoding
     attr_accessor :charset
+
+    # Charset of the decoded text, taken from the part's Content-Type.
+    # Distinct from #charset, which describes the raw transfer-encoded source.
+    attr_accessor :decoded_charset
 
     # Returns and sets the preamble as a string (any text that is before the first MIME boundary)
     attr_accessor :preamble
@@ -300,6 +304,16 @@ module Mail
 
     def set_charset
       @charset = ascii_only? ? 'US-ASCII' : nil
+    end
+
+    def tag_decoded_charset(decoded)
+      return decoded if decoded_charset.nil? || decoded_charset == ''
+
+      encoding = Encoding.find(decoded_charset)
+      tagged = decoded.dup.force_encoding(encoding)
+      tagged.valid_encoding? ? tagged : decoded
+    rescue ArgumentError
+      decoded
     end
   end
 end

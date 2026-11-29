@@ -2015,6 +2015,7 @@ module Mail
       separate_parts if @separate_parts
 
       add_encoding_to_body
+      @body.decoded_charset = charset if text? && charset
     end
 
     def set_envelope_header
