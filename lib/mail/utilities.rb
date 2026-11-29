@@ -462,8 +462,8 @@ module Mail
       transcode_to_scrubbed_utf8(q_decoded)
     end
 
-    def Utilities.param_decode(str, encoding)
-      str = uri_parser.unescape(str)
+    def Utilities.param_decode(str, encoding, unescape: true)
+      str = uri_parser.unescape(str) if unescape
       str = charset_encoder.encode(str, encoding) if encoding
       transcode_to_scrubbed_utf8(str)
     rescue Encoding::UndefinedConversionError, ArgumentError, Encoding::ConverterNotFoundError
