@@ -1762,6 +1762,7 @@ module Mail
     #
     # See also #attachments
     def add_file(values)
+      nest_alternative_for_attachment if mime_type == 'multipart/alternative'
       convert_to_multipart unless self.multipart? || Utilities.blank?(self.body.decoded)
       add_multipart_mixed_header
       if values.is_a?(String)
@@ -2077,6 +2078,18 @@ module Mail
         header['content-type'].parameters[:boundary] = ContentTypeField.generate_boundary
         body.boundary = boundary
       end
+    end
+
+    # An attachment is not an alternative rendering of the text. When the
+    # message is already multipart/alternative, keep those parts together and
+    # put the file next to them in a multipart/mixed message.
+    def nest_alternative_for_attachment
+      container = Mail::Part.new
+      container.content_type = 'multipart/alternative'
+      parts.dup.each { |part| container.add_part(part) }
+      @body = Mail::Body.new('')
+      header['content-type'] = nil
+      add_part(container)
     end
 
     def add_multipart_mixed_header
