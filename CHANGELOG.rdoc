@@ -22,6 +22,7 @@ Code Improvements:
 
 Bug Fixes:
 
+* Sent-mail matchers report a mismatch when optional fields are absent
 * Regression: Preserve message-level charset when adding parts (related to Rails ActionMailer) @shields
 * Regression: Adding a part should not reset the mail's charset to nil @railsbob
 

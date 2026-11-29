@@ -15,7 +15,7 @@ module Mail
 
     class AnyAttachmentMatcher
       def ===(other)
-        other.attachment?
+        other.respond_to?(:attachment?) && other.attachment?
       end
     end
 
@@ -26,7 +26,7 @@ module Mail
       end
 
       def ===(other)
-        other.attachment? && other.filename == filename
+        other.respond_to?(:attachment?) && other.attachment? && other.filename == filename
       end
     end
 
@@ -37,7 +37,7 @@ module Mail
       end
 
       def ===(other)
-        other.attachment? && other.mime_type == mime_type
+        other.respond_to?(:attachment?) && other.attachment? && other.mime_type == mime_type
       end
     end
   end
