@@ -94,6 +94,25 @@ RSpec.describe "POP3 Retriever" do
       MockPOP3.popmails.last(10).each { |message| expect(message).not_to be_deleted }
     end
 
+    it "does not reorder the cached message list" do
+      mails = (1..5).map { |n| MockPopMail.new("Subject: n\n\n#{n}", n) }
+      pop = MockPOP3.new
+      pop.define_singleton_method(:mails) { mails }
+      original_new = Net::POP3.method(:new)
+      Net::POP3.define_singleton_method(:new) { |*| pop }
+      begin
+        last_two = Mail.find(:count => 2, :what => :last, :order => :asc)
+        expect(last_two.map { |message| message.body.decoded }).to eq ["4", "5"]
+        expect(mails.map(&:number)).to eq [1, 2, 3, 4, 5]
+
+        first_two = Mail.find(:count => 2, :what => :first, :order => :asc)
+        expect(first_two.map { |message| message.body.decoded }).to eq ["1", "2"]
+        expect(mails.map(&:number)).to eq [1, 2, 3, 4, 5]
+      ensure
+        Net::POP3.define_singleton_method(:new) { |*args| original_new.call(*args) }
+      end
+    end
+
     it "should handle the find_and_delete method" do
       Mail.find_and_delete(:count => 15)
       MockPOP3.popmails.first(15).each { |message| expect(message).to be_deleted }
