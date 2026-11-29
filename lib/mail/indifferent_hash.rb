@@ -25,7 +25,7 @@ module Mail
     end
 
     def self.new_from_hash_copying_default(hash)
-      IndifferentHash.new(hash).tap do |new_hash|
+      new(hash).tap do |new_hash|
         new_hash.default = hash.default
       end
     end
@@ -106,7 +106,11 @@ module Mail
     # Performs the opposite of merge, with the keys and values from the first hash taking precedence over the second.
     # This overloaded definition prevents returning a regular hash, if reverse_merge is called on a HashWithDifferentAccess.
     def reverse_merge(other_hash)
-      super self.class.new_from_hash_copying_default(other_hash)
+      # Hash has no reverse_merge unless Active Support is loaded, and Mail
+      # does not require it (mail#1683).
+      merged = self.class.new_from_hash_copying_default(other_hash)
+      merged.update(self)
+      merged
     end
 
     def reverse_merge!(other_hash)
@@ -120,7 +124,11 @@ module Mail
 
     def stringify_keys!; self end
     def stringify_keys; dup end
-    def symbolize_keys; to_hash.symbolize_keys end
+    def symbolize_keys
+      each_with_object({}) do |(key, value), converted|
+        converted[key.respond_to?(:to_sym) ? key.to_sym : key] = value
+      end
+    end
     def to_options!; self end
 
     def to_hash
