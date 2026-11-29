@@ -39,6 +39,26 @@ RSpec.describe Mail::Body do
       expect(body.to_s).to eq 'this is some text'
     end
 
+    it "returns a plain String from an html-safe subclass under 8bit" do
+      html_safe = Class.new(String) do
+        def to_s
+          self
+        end
+
+        def html_safe?
+          true
+        end
+      end
+      source = html_safe.new("<html><body>Test ä</body></html>")
+      body = Mail::Body.new(source)
+      body.encoding = "8bit"
+
+      expect(body.raw_source).to be_instance_of(String)
+      expect(body.decoded).to be_instance_of(String)
+      expect(body.decoded).to eq source
+      expect(body.decoded).not_to equal(source)
+    end
+
     it "should accept nil as a value and return an empty body" do
       body = Mail::Body.new
       expect(body.to_s).to eq ''
