@@ -129,7 +129,7 @@ module Mail
 
       val_chomp = val.chomp
       case
-      when val_chomp =~ /^\s*([\w\-]+)\/([\w\-]+)\s*;\s?(ISO[\w\-]+)$/i
+      when val_chomp =~ /^\s*([\w.+-]+)\/([\w.+-]+)\s*;\s?(ISO[\w.+-]+)$/i
         # Microsoft helper:
         # Handles 'type/subtype;ISO-8559-1'
         "#{$1}/#{$2}; charset=#{Utilities.quote_atom($3)}"
@@ -139,10 +139,10 @@ module Mail
       when val_chomp =~ /^(\w+);\s(.*)$/i
         # Handles 'text; <parameters>'
         "text/plain; #{$2}"
-      when val =~ /([\w\-]+\/[\w\-]+);\scharset="charset="(\w+)""/i
+      when val =~ /([\w.+-]+\/[\w.+-]+);\scharset="charset="(\w+)""/i
         # Handles text/html; charset="charset="GB2312""
         "#{$1}; charset=#{Utilities.quote_atom($2)}"
-      when val =~ /([\w\-]+\/[\w\-]+);\s+(.*)/i
+      when val =~ /([\w.+-]+\/[\w.+-]+);\s+(.*)/i
         type = $1
         # Handles misquoted param values
         # e.g: application/octet-stream; name=archiveshelp1[1].htm
@@ -161,7 +161,7 @@ module Mail
 
     def get_mime_type(val)
       case val
-      when /^([\w\-]+)\/([\w\-]+);.+$/i
+      when /^([\w.+-]+)\/([\w.+-]+);.+$/i
         "#{$1}/#{$2}"
       else
         'text/plain'
