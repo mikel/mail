@@ -43,6 +43,20 @@ RSpec.describe Mail::ParameterHash do
     expect(hash['value']).to eq 'onetwo'
   end
 
+  it "does not percent-decode an unencoded continuation" do
+    hash = Mail::ParameterHash.new
+    hash.merge!({'value*0*' => "us-ascii'en'hello%20",
+                 'value*1'  => "100%25"})
+    expect(hash['value']).to eq "hello 100%25"
+  end
+
+  it "keeps an unencoded section that precedes the encoded charset" do
+    hash = Mail::ParameterHash.new
+    hash.merge!({'value*0' => "price%20",
+                 'value*1*' => "utf-8''%2410"})
+    expect(hash['value']).to eq "price%20$10"
+  end
+
   it "should return a name list concatenated and unencoded" do
     hash = Mail::ParameterHash.new
     hash.merge!({'value*0*' => "us-ascii'en'This%20is%20even%20more%20",

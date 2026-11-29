@@ -90,8 +90,8 @@ module Mail
     #  str = Mail::Encodings.param_decode("This%20is%20fun", 'iso-8559-1')
     #  str.encoding #=> 'ISO-8859-1'      ## Only on Ruby 1.9
     #  str #=> "This is fun"
-    def Encodings.param_decode(str, encoding)
-      Utilities.param_decode(str, encoding)
+    def Encodings.param_decode(str, encoding, unescape: true)
+      Utilities.param_decode(str, encoding, unescape: unescape)
     end
 
     # Decodes or encodes a string as needed for either Base64 or QP encoding types in

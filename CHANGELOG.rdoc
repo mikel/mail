@@ -22,6 +22,7 @@ Code Improvements:
 
 Bug Fixes:
 
+* Percent-decode only the RFC 2231 segments that are marked as encoded
 * Regression: Preserve message-level charset when adding parts (related to Rails ActionMailer) @shields
 * Regression: Adding a part should not reset the mail's charset to nil @railsbob
 
