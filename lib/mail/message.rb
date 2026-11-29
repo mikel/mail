@@ -2015,6 +2015,9 @@ module Mail
       separate_parts if @separate_parts
 
       add_encoding_to_body
+      # A quoted-printable body is ASCII on the wire, so Body guesses
+      # US-ASCII and drops the charset declared on the message.
+      @body.charset = charset if text? && has_charset?
     end
 
     def set_envelope_header
