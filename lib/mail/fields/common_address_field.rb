@@ -23,7 +23,10 @@ module Mail
     end
 
     def element # :nodoc:
-      @element ||= AddressList.new(value)
+      # Decode RFC 2047 words before the address parser runs. A folded
+      # display name is split across encoded-words, and the angle address
+      # is inside them, so the raw text is not an address list.
+      @element ||= AddressList.new(Encodings.value_decode(value.to_s))
     end
 
     # Allows you to iterate through each address object in the address_list
