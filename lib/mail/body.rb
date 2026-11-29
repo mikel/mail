@@ -281,7 +281,12 @@ module Mail
         (?=\s*$)                              # lookahead matching zero or more spaces followed by line-ending
       /x
       parts = raw_source.split(parts_regex).each_slice(2).to_a
-      parts.each_with_index { |(part, _), index| parts.delete_at(index) if index > 0 && Utilities.blank?(part) }
+      # The preamble stays, even when blank. Later blank sections are not
+      # parts. Deleting them during the walk skips the section that shifts
+      # into the removed slot (mail#1686).
+      unless parts.empty?
+        parts = [parts[0]] + parts.drop(1).reject { |(part, _)| Utilities.blank?(part) }
+      end
 
       if parts.size > 1
         final_separator = parts[-2][1]
