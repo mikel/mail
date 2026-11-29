@@ -2048,6 +2048,34 @@ RSpec.describe Mail::Message do
       expect(mail.parts[1].mime_type).to eq "image/png"
     end
 
+    it "keeps the part order of a parsed message" do
+      raw = <<~MAIL
+        Content-Type: multipart/mixed; boundary=aaa
+
+        --aaa
+        Content-Type: multipart/signed; boundary=bbb
+
+        --bbb
+        Content-Type: text/plain
+
+        signed body
+        --bbb
+        Content-Type: application/pgp-signature
+
+        sig
+        --bbb--
+        --aaa
+        Content-Type: text/plain
+
+        footer
+        --aaa--
+      MAIL
+      mail = Mail.new(raw)
+      again = Mail.new(mail.to_s)
+      expect(again.parts.map(&:mime_type)).to eq ["multipart/signed", "text/plain"]
+      expect(again.text_part.decoded).to include "signed body"
+    end
+
     it "should allow overwriting sort order" do
       mail = Mail.new
       mail.body.set_sort_order([])
