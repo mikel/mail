@@ -155,7 +155,7 @@ RSpec.describe Mail::MessageIdField do
 
     it "should be able to parse <3851.1096568577MSOSI1188307:1OSIMS@gamefly.com >" do
       m = Mail::MessageIdField.new( '<3851.1096568577MSOSI1188307:1OSIMS@gamefly.com >')
-      expect(m.message_id).to eq '3851.1096568577MSOSI1188307:1OSIMS@gamefly.com '
+      expect(m.message_id).to eq '3851.1096568577MSOSI1188307:1OSIMS@gamefly.com'
     end
 
     it "should be able to parse <000301caf03a$77d922ae$82dba8c0@.pool.ukrtel.net>" do
