@@ -27,8 +27,12 @@ module Mail
         raise ArgumentError, "SMTP To address may not be blank: #{addr.inspect}"
       end
 
-      @to = Array(addr).map do |addr|
-        validate_addr 'To', addr
+      @to = Array(addr).map do |recipient|
+        if Utilities.blank?(recipient)
+          raise ArgumentError, "SMTP To address may not be blank: #{recipient.inspect}"
+        end
+
+        validate_addr 'To', recipient
       end
     end
 
