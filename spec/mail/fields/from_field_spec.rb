@@ -62,6 +62,15 @@ RSpec.describe Mail::FromField do
 
   end
 
+  it "uses the angle address when the display name has an unmatched parenthesis" do
+    mail = Mail.new
+    mail.from = 'Test SendMail ) <no-reply@test.com>'
+    expect(mail[:from].field).to be_a(Mail::FromField)
+    expect(mail.from).to eq ['no-reply@test.com']
+    expect(mail.smtp_envelope_from).to eq 'no-reply@test.com'
+    expect(mail[:from].display_names).to eq ['Test SendMail )']
+  end
+
   it "should handle non ascii" do
     t = Mail::FromField.new('"Foo áëô îü" <extended@example.net>')
     expect(t.decoded).to eq '"Foo áëô îü" <extended@example.net>'

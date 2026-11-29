@@ -23,7 +23,7 @@ module Mail
     end
 
     def element # :nodoc:
-      @element ||= AddressList.new(value)
+      @element ||= AddressList.new(quote_unbalanced_display_name(value.to_s))
     end
 
     # Allows you to iterate through each address object in the address_list
@@ -117,6 +117,33 @@ module Mail
     end
 
     private
+
+      # A ")" in an unquoted display name makes the address parser give up,
+      # and the SMTP envelope then becomes the whole header. Quote that phrase.
+      # A balanced comment such as "(hi)" is left alone.
+      def quote_unbalanced_display_name(value)
+        value.gsub(/([^<,]*?)\s*(<[^>]+>)/) do
+          phrase = $1.strip
+          mailbox = $2
+          if phrase.empty? || phrase.start_with?('"') || !unbalanced_parentheses?(phrase)
+            $&
+          else
+            "#{$1[/\A\s*/]}\"#{phrase.gsub('"', '\\"')}\" #{mailbox}"
+          end
+        end
+      end
+
+      def unbalanced_parentheses?(phrase)
+        depth = 0
+        phrase.each_char do |char|
+          depth += 1 if char == '('
+          if char == ')'
+            return true if depth.zero?
+            depth -= 1
+          end
+        end
+        !depth.zero?
+      end
 
       # Pass through UTF-8 addresses
       def utf8_if_needed(val, val_charset)
