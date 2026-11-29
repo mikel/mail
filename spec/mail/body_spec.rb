@@ -160,6 +160,15 @@ RSpec.describe Mail::Body do
       assert_split_into(multipart_body, "this is some text", "", 1)
     end
 
+    it "should ignore consecutive blank parts and keep the parts after them" do
+      multipart_body = "this is some text\r\n\r\n------=_Part_2192_32400445\r\n\r\n------=_Part_2192_32400445\r\n\r\n------=_Part_2192_32400445\r\nContent-Type: text/plain\r\n\r\nKept\r\n------=_Part_2192_32400445\r\n\r\n------=_Part_2192_32400445\r\nContent-Type: text/plain\r\n\r\nSecond\r\n------=_Part_2192_32400445--\r\n"
+      body = Mail::Body.new(multipart_body)
+      body.split!('----=_Part_2192_32400445')
+      expect(body.parts.map { |part| part.decoded }).to eq ["Kept", "Second"]
+      expect(body.preamble).to eq "this is some text"
+      expect(body.epilogue).to eq ""
+    end
+
     it "should keep the preamble text as its own preamble" do
       multipart_body = "this is some text\r\n\r\n------=_Part_2192_32400445\r\nContent-Type: text/plain; charset=ISO-8859-1\r\n\r\nThis is a plain text\r\n\r\n------=_Part_2192_32400445\r\nContent-Type: text/html\r\n\r\n<p>This is HTML</p>\r\n------=_Part_2192_32400445--\r\n"
       body = Mail::Body.new(multipart_body)
