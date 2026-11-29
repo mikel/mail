@@ -41,9 +41,10 @@ module Mail
 
     def []=(name, value)
       encoded_name = Mail::Encodings.decode_encode name, :encode
-      default_values = { :content_type => "#{set_mime_type(name)}; filename=\"#{encoded_name}\"",
+      quoted_name = quoted_filename(encoded_name)
+      default_values = { :content_type => "#{set_mime_type(name)}; filename=#{quoted_name}",
                          :content_transfer_encoding => "#{guess_encoding}",
-                         :content_disposition => "#{@content_disposition_type}; filename=\"#{encoded_name}\"" }
+                         :content_disposition => "#{@content_disposition_type}; filename=#{quoted_name}" }
 
       if value.is_a?(Hash)
         if path = value.delete(:filename)
@@ -97,6 +98,19 @@ module Mail
         "binary"
       end
     end
+
+    # A raw quote or line break in a filename splits the header and can add
+    # extra parameters. Percent-encode those bytes inside the quoted value.
+    def quoted_filename(name)
+      escaped = name.to_s
+        .gsub('"', '%22')
+        .gsub("\r", '%0D')
+        .gsub("\n", '%0A')
+      # A trailing backslash would escape the closing quote.
+      escaped = escaped.sub(/\\+\z/) { |slashes| '%5C' * slashes.length }
+      %("#{escaped}")
+    end
+    private :quoted_filename
 
     def set_mime_type(filename)
       filename = filename.encode(Encoding::UTF_8) if filename.respond_to?(:encode)
