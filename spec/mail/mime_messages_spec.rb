@@ -273,6 +273,28 @@ RSpec.describe "MIME Emails" do
         expect(mail.content_type).to be_nil
       end
 
+      it "puts an attachment beside the alternative part" do
+        mail = Mail.new do
+          text_part { body 'plain' }
+          html_part do
+            content_type 'text/html; charset=UTF-8'
+            body '<p>html</p>'
+          end
+          add_file filename: 'note.txt', content: 'file'
+        end
+        expect(mail.mime_type).to eq 'multipart/mixed'
+        expect(mail.parts.map(&:mime_type)).to eq ['multipart/alternative', 'text/plain']
+        expect(mail.parts[0].parts.map(&:mime_type)).to eq ['text/plain', 'text/html']
+        expect(mail.text_part.decoded).to eq 'plain'
+        expect(mail.html_part.decoded).to include 'html'
+        expect(mail.attachments.first.decoded).to eq 'file'
+
+        again = Mail.new(mail.encoded)
+        expect(again.mime_type).to eq 'multipart/mixed'
+        expect(again.parts.map(&:mime_type)).to eq ['multipart/alternative', 'text/plain']
+        expect(again.attachments.first.filename).to eq 'note.txt'
+      end
+
       it "should set the content type to multipart/alternative if you assign html and text parts" do
         mail = Mail.new
         mail.text_part = Mail::Part.new do
