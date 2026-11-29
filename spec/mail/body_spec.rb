@@ -457,6 +457,32 @@ RSpec.describe Mail::Body do
     end
   end
 
+  describe "decoded charset" do
+    it "tags a text body with the charset from its content type" do
+      require 'json'
+      part = Mail::Part.new(<<~PART)
+        Content-Type: text/plain; charset="iso-8859-1"
+        Content-Transfer-Encoding: quoted-printable
+
+        R=F8dgr=F8d med fl=F8de p=E5!
+      PART
+      body = part.body.to_s
+      expect(body.encoding).to eq Encoding::ISO_8859_1
+      expect(body).to eq "Rødgrød med fløde på!\r\n".encode(Encoding::ISO_8859_1)
+      expect(JSON.generate({ "body" => body })).to include("Rødgrød med fløde på!")
+    end
+
+    it "leaves an attachment body as binary" do
+      part = Mail::Part.new(<<~PART)
+        Content-Type: image/png
+        Content-Transfer-Encoding: base64
+
+        #{["\x89PNG".b].pack("m")}
+      PART
+      expect(part.body.to_s.encoding).to eq Encoding::ASCII_8BIT
+    end
+  end
+
   describe "Partslist empty" do
     it "should not break on empty PartsList on body" do
       body = Mail::Body.new('The Body')
