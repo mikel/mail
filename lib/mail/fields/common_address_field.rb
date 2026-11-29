@@ -23,7 +23,7 @@ module Mail
     end
 
     def element # :nodoc:
-      @element ||= AddressList.new(value)
+      @element ||= AddressList.new(strip_trailing_domain_dot(value.to_s))
     end
 
     # Allows you to iterate through each address object in the address_list
@@ -117,6 +117,13 @@ module Mail
     end
 
     private
+
+      # A domain with a trailing dot, as in <user@example.com.>, does not
+      # parse, so the whole address list is dropped. The dot is the DNS root
+      # and the mailbox is the same without it.
+      def strip_trailing_domain_dot(value)
+        value.gsub(/<([^<>]*?)\.>/, '<\1>')
+      end
 
       # Pass through UTF-8 addresses
       def utf8_if_needed(val, val_charset)
