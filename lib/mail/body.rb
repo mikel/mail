@@ -147,8 +147,10 @@ module Mail
     # Calling this directly is not a good idea, but supported for compatibility
     # TODO: Validate that preamble and epilogue are valid for requested encoding
     def encoded(transfer_encoding = nil)
-      if multipart?
-        self.sort_parts!
+        if multipart?
+        # Parts parsed from a message already have their wire order. Sorting
+        # them moves a text/plain sibling ahead of multipart/signed.
+        self.sort_parts! unless @preserve_part_order
         encoded_parts = parts.map { |p| p.encoded }
         ([preamble] + encoded_parts).join(crlf_boundary) + end_boundary + epilogue.to_s
       else
@@ -231,6 +233,7 @@ module Mail
     end
 
     def <<( val )
+      @preserve_part_order = false
       if @parts
         @parts << val
       else
@@ -239,6 +242,7 @@ module Mail
     end
 
     def split!(boundary)
+      @preserve_part_order = true
       self.boundary = boundary
       parts = extract_parts
 
