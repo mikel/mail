@@ -225,7 +225,20 @@ module Mail
     # Splits an unfolded and line break cleaned header into individual field
     # strings.
     def split_header
-      self.fields = @raw_source.split(Constants::HEADER_SPLIT)
+      self.fields = @raw_source.split(header_split).map(&:lstrip)
+    end
+
+    # A line that starts with whitespace is a fold. Spam often indents a real
+    # header the same way, which glues From, Message-ID, and the rest onto Date
+    # until DateTime.parse rejects the length. Split those known headers out.
+    # A fold that is not a known header name stays with the field above it.
+    def header_split
+      names = Field::KNOWN_FIELDS.map { |name| Regexp.escape(name) }.join('|')
+      /
+        #{Constants::LAX_CRLF}(?!#{Constants::WSP})
+        |
+        #{Constants::LAX_CRLF}(?=#{Constants::WSP}+(?:#{names})#{Constants::WSP}*:)
+      /ix
     end
 
 

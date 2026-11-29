@@ -22,6 +22,7 @@ Code Improvements:
 
 Bug Fixes:
 
+* Keep an indented known header from being folded into the previous field
 * Regression: Preserve message-level charset when adding parts (related to Rails ActionMailer) @shields
 * Regression: Adding a part should not reset the mail's charset to nil @railsbob
 

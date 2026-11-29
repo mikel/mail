@@ -14,7 +14,7 @@ module Mail
         begin
           datetime = ::DateTime.parse(stripped)
         rescue ArgumentError => e
-          raise unless 'invalid date' == e.message
+          raise unless e.message == 'invalid date' || e.message.start_with?('string length (')
         end
       end
 

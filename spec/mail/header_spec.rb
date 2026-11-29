@@ -431,6 +431,25 @@ RSpec.describe Mail::Header do
       expect(header['To'].value).to eq 'Mikel, Lindsaar, Bob'
     end
 
+    it "does not fold an indented known header into the field above it" do
+      raw = <<~EMAIL
+        Date: Thu, 2 Oct 2025 13:05:38 +0100
+         From: Securedmarketsoption <support@example.com>
+         Message-ID: <6TnWk1vHKXmQlRvlWMJXa3ohVSsmyG4OQ4Yp2zTQ@www.example.com>
+         MIME-Version: 1.0
+         Content-Type: text/html; charset=iso-8859-1
+
+        Test body
+      EMAIL
+      mail = Mail.new(raw)
+      expect(mail.date).to eq DateTime.parse("Thu, 2 Oct 2025 13:05:38 +0100")
+      expect(mail.from).to eq ["support@example.com"]
+      expect(mail.message_id).to eq "6TnWk1vHKXmQlRvlWMJXa3ohVSsmyG4OQ4Yp2zTQ@www.example.com"
+      expect(mail.mime_version).to eq "1.0"
+      expect(mail.content_type).to eq "text/html; charset=iso-8859-1"
+      expect(mail.body.to_s).to eq "Test body\n"
+    end
+
     it "should preserve whitespace when unfolding a header" do
       header = Mail::Header.new("To: Mikel,\r\n\t   Lindsaar,     Bob")
       expect(header['To'].value).to eq "Mikel,\t   Lindsaar,     Bob"
