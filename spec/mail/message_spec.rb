@@ -2015,6 +2015,19 @@ RSpec.describe Mail::Message do
     end
   end
 
+  describe "body charset" do
+    it "uses the charset declared on a text message" do
+      raw = "Content-Type: text/plain; charset=ISO-8859-1\r\nContent-Transfer-Encoding: quoted-printable\r\n\r\nR=F8d\r\n"
+      mail = Mail.new(raw)
+      expect(mail.body.charset).to eq "ISO-8859-1"
+    end
+
+    it "keeps US-ASCII when a text message declares no charset" do
+      mail = Mail.new("Subject: hi\r\n\r\nHello\r\n")
+      expect(mail.body.charset).to eq "US-ASCII"
+    end
+  end
+
   describe "adding parts should preserve the charset of the mail" do
     charsets = ['UTF-8', 'ISO-8859-1', nil]
     charsets.each do |mail_charset|
