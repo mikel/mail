@@ -123,17 +123,21 @@ module Mail
       # Optimization: If there's no encoded-words in the string, just return it
       return str unless ENCODED_VALUE.match?(str)
 
-      lines = collapse_adjacent_encodings(str)
+      pieces = collapse_adjacent_encodings(str)
+      decoded = []
+      run = []
 
-      # Split on white-space boundaries with capture, so we capture the white-space as well
-      lines.each do |line|
-        line.gsub!(ENCODED_VALUE) do |string|
-          case $2
-          when *B_VALUES then b_value_decode(string)
-          when *Q_VALUES then q_value_decode(string)
-          end
+      pieces.each do |piece|
+        if piece.match?(ENCODED_VALUE)
+          run << piece
+        else
+          decoded << decode_encoded_run(run)
+          run = []
+          decoded << piece
         end
-      end.join("")
+      end
+      decoded << decode_encoded_run(run)
+      decoded.join
     end
 
     # Takes an encoded string of the format =?<encoding>?[QB]?<string>?=
@@ -231,6 +235,55 @@ module Mail
     #
     #  Encodings.b_value_decode("=?UTF-8?B?VGhpcyBpcyDjgYIgc3RyaW5n?=")
     #  #=> 'This is あ string'
+    # Adjacent encoded-words of one charset are one byte string. A word split
+    # in the middle of a multibyte character decodes only after the bytes are joined.
+    def Encodings.decode_encoded_run(words)
+      return "" if words.empty?
+
+      parts = words.map { |word| encoded_word_bytes(word) }
+      unless parts.all? && parts.each_cons(2).any? { |(left, _), (right, _)| left.casecmp(right).zero? }
+        return words.map { |word| decode_one_encoded_word(word) }.join
+      end
+      return words.map { |word| decode_one_encoded_word(word) }.join if parts.any? { |charset, _| charset =~ /utf-?7/i }
+
+      output = +""
+      charset = nil
+      buffer = nil
+      parts.each do |word_charset, bytes|
+        if charset && word_charset.casecmp(charset).zero?
+          buffer << bytes
+        else
+          output << Utilities.decode_charset_bytes(buffer, charset) if buffer
+          charset = word_charset
+          buffer = bytes.dup
+        end
+      end
+      output << Utilities.decode_charset_bytes(buffer, charset) if buffer
+      output
+    end
+
+    def Encodings.decode_one_encoded_word(string)
+      case string[ENCODED_VALUE, 2]
+      when *B_VALUES then b_value_decode(string)
+      when *Q_VALUES then q_value_decode(string)
+      else string
+      end
+    end
+
+    def Encodings.encoded_word_bytes(string)
+      return unless string =~ /\A=\?([^?]+)\?([QB])\?(.*?)\?=\z/mi
+
+      charset = $1
+      bytes = if B_VALUES.include?($2)
+        Utilities.decode_base64($3)
+      else
+        payload = $3.gsub(/_/, '=20').sub(/\=$/, '')
+        Encodings::QuotedPrintable.decode(payload)
+      end
+      bytes = bytes.dup.force_encoding(Encoding::ASCII_8BIT)
+      [charset, bytes]
+    end
+
     def Encodings.b_value_decode(str)
       Utilities.b_value_decode(str)
     end
