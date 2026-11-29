@@ -9,6 +9,16 @@ module Mail
       PRIORITY = 4
       Encodings.register(NAME, self)
 
+      # 8bit is text, like 7bit. Decoded bodies use LF. The wire form uses CRLF.
+      # Binary data keeps the identity encoding inherited from Binary.
+      def self.decode(str)
+        ::Mail::Utilities.to_lf(str)
+      end
+
+      def self.encode(str)
+        ::Mail::Utilities.to_crlf(str)
+      end
+
       # Per RFC 2821 4.5.3.1, SMTP lines may not be longer than 1000 octets including the <CRLF>.
       def self.compatible_input?(str)
         !str.lines.find { |line| line.bytesize > 998 }

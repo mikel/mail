@@ -22,6 +22,7 @@ Code Improvements:
 
 Bug Fixes:
 
+* Normalize 8bit body line endings the same way as 7bit
 * Regression: Preserve message-level charset when adding parts (related to Rails ActionMailer) @shields
 * Regression: Adding a part should not reset the mail's charset to nil @railsbob
 

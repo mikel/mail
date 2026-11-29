@@ -84,6 +84,12 @@ RSpec.describe Mail::Body do
       expect(body.encoded).to eq "This has \r\n various \r\n new \r\n lines"
     end
 
+    it "uses crlf when encoding an 8bit body" do
+      body = Mail::Body.new("test ä\nsecond\n")
+      expect(body.encoding).to eq "8bit"
+      expect(body.encoded).to eq "test ä\r\nsecond\r\n"
+    end
+
   end
 
   describe "decoding" do
@@ -91,6 +97,16 @@ RSpec.describe Mail::Body do
     it "should convert all new lines to crlf" do
       body = Mail::Body.new("This has \n various \r new \r\n lines")
       expect(body.decoded).to eq "This has \n various \n new \n lines"
+    end
+
+    it "decodes an 8bit body to lf the same way as an ascii body" do
+      ascii = Mail::Body.new("test a\r\nsecond\r\n")
+      utf8 = Mail::Body.new("test ä\r\nsecond\r\n")
+      expect(ascii.encoding).to eq "7bit"
+      expect(utf8.encoding).to eq "8bit"
+      expect(ascii.to_s).to eq "test a\nsecond\n"
+      expect(utf8.to_s).to eq "test ä\nsecond\n"
+      expect(utf8.encoded).to eq "test ä\r\nsecond\r\n"
     end
 
     it "should not change a body on decode if not given an encoding type to decode" do
