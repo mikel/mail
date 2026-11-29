@@ -45,6 +45,9 @@ module Mail
         else
           raise "You can only assign a string or an object that responds_to? :join or :to_s to a body."
         end
+        # to_s on a subclass such as ActiveSupport::SafeBuffer returns itself.
+        # 8bit decode then hands that object back, still marked html-safe (mail#1657).
+        @raw_source = String.new(@raw_source) unless @raw_source.instance_of?(String)
       end
       @encoding = default_encoding
       set_charset

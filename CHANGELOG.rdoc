@@ -22,6 +22,7 @@ Code Improvements:
 
 Bug Fixes:
 
+* Return a plain String from Body#decoded when the source is a String subclass
 * Regression: Preserve message-level charset when adding parts (related to Rails ActionMailer) @shields
 * Regression: Adding a part should not reset the mail's charset to nil @railsbob
 
