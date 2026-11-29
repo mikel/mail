@@ -22,6 +22,7 @@ Code Improvements:
 
 Bug Fixes:
 
+* Raise ArgumentError when an SMTP recipient list contains a blank address
 * Regression: Preserve message-level charset when adding parts (related to Rails ActionMailer) @shields
 * Regression: Adding a part should not reset the mail's charset to nil @railsbob
 
