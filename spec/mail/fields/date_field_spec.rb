@@ -66,5 +66,15 @@ RSpec.describe Mail::DateField do
       field = Mail::DateField.new("12 Aug 2009 30:00:02 GMT")
       expect(field.date_time).to be_nil
     end
+
+    it "should keep a value that is out of range for DateTime.parse as is" do
+      value = "Mon, 1 Jan 2020 0999999999990:00:00 +0000"
+      expect(Mail::CommonDateField.normalize_datetime(value)).to eq value
+    end
+
+    it "should not raise when a message has an out of range Date header" do
+      mail = Mail.new("From: a@b.com\r\nDate: 1 Jan 2020 99999999999:00\r\n\r\nx")
+      expect { mail.date }.not_to raise_error
+    end
   end
 end

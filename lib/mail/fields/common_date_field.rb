@@ -15,6 +15,8 @@ module Mail
           datetime = ::DateTime.parse(stripped)
         rescue ArgumentError => e
           raise unless 'invalid date' == e.message
+        rescue RangeError
+          # Out of range values, such as a huge hour, are treated as an invalid date.
         end
       end
 
