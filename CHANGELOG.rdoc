@@ -24,6 +24,7 @@ Bug Fixes:
 
 * Regression: Preserve message-level charset when adding parts (related to Rails ActionMailer) @shields
 * Regression: Adding a part should not reset the mail's charset to nil @railsbob
+* Q-encode literal "?" and "_" in encoded-words so they survive a round trip per RFC 2047 @amalsaidov
 
 Performance:
 
