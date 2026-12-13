@@ -219,7 +219,12 @@ module Mail
       string, encoding = Utilities.q_value_encode(encoded_str, encoding)
       string.gsub!("=\r\n", '') # We already have limited the string to the length we want
       map_lines(string) do |str|
-        "=?#{encoding}?Q?#{str.chomp.gsub(/ /, '_')}?="
+        # RFC 2047 reserves "?" and "_" in the "Q" encoding ("_" stands for a
+        # space), so a literal one in the source must be hex-encoded before
+        # spaces are turned into "_". Otherwise a literal "_" round-trips back
+        # as a space and a literal "?" produces an invalid encoded-word.
+        encoded = str.chomp.gsub(/[?_]/) { |char| '=%02X' % char.ord }.gsub(' ', '_')
+        "=?#{encoding}?Q?#{encoded}?="
       end.join(" ")
     end
 

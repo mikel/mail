@@ -269,6 +269,20 @@ RSpec.describe Mail::Encodings do
       end
     end
 
+    it "should hex-encode a literal underscore so it survives a round trip" do
+      string = "This is あ_string".dup.force_encoding('UTF-8')
+      encoded = Mail::Encodings.q_value_encode(string)
+      expect(encoded).to eq '=?UTF-8?Q?This_is_=E3=81=82=5Fstring?='
+      expect(Mail::Encodings.value_decode(encoded)).to eq string
+    end
+
+    it "should hex-encode a literal question mark so the encoded-word stays valid" do
+      string = "Is this あ?".dup.force_encoding('UTF-8')
+      encoded = Mail::Encodings.q_value_encode(string)
+      expect(encoded).to eq '=?UTF-8?Q?Is_this_=E3=81=82=3F?='
+      expect(Mail::Encodings.value_decode(encoded)).to eq string
+    end
+
     it "should decode an encoded string" do
       string = '=?UTF-8?Q?This_is_=E3=81=82_string?='
       result = "This is あ string"
