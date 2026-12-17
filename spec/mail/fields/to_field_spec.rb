@@ -55,6 +55,22 @@ RSpec.describe Mail::ToField do
       expect(t.decoded).to eq "sam@me.com, my_group: mikel@me.com, bob@you.com;"
     end
 
+    it "preserves the name of an empty group when serializing a header" do
+      header = Mail::Header.new('To: "Group list":;')
+
+      expect(header.to_s).to eq "To: \"Group list\":;\r\n"
+      expect(header[:to].decoded).to eq '"Group list":;'
+    end
+
+    it "round trips empty groups alongside a populated group" do
+      field = Mail::ToField.new('"Undisclosed, \"external\"":;, Team: member@example.test;, Other:;')
+
+      expect(field.decoded).to eq '"Undisclosed, \"external\"":;, Team: member@example.test;, "Other":;'
+      round_trip = Mail::Header.new(field.encoded)[:to]
+      expect(round_trip.group_names).to eq ['Undisclosed, \"external\"', 'Team', 'Other']
+      expect(round_trip.addresses).to eq ['member@example.test']
+    end
+
     it "should get multiple address out from a group list" do
       t = Mail::ToField.new('sam@me.com, my_group: mikel@me.com, bob@you.com;')
       expect(t.addresses).to eq ["sam@me.com", "mikel@me.com", "bob@you.com"]
