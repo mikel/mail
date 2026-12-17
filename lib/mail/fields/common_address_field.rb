@@ -133,8 +133,7 @@ module Mail
         return '' if Utilities.blank?(value)
         address_array = element.addresses.reject { |a| encoded_group_addresses.include?(a.encoded) }.compact.map { |a| a.encoded }
         address_text  = address_array.join(", \r\n\s")
-        group_array = groups.map { |k,v| "#{k}: #{v.map { |a| a.encoded }.join(", \r\n\s")};" }
-        group_text  = group_array.join(" \r\n\s")
+        group_text = serialize_groups(", \r\n\s", &:encoded)
         return_array = [address_text, group_text].reject { |a| Utilities.blank?(a) }
         "#{name}: #{return_array.join(", \r\n\s")}\r\n"
       end
@@ -143,10 +142,23 @@ module Mail
         return nil if Utilities.blank?(value)
         address_array = element.addresses.reject { |a| decoded_group_addresses.include?(a.decoded) }.map { |a| a.decoded }
         address_text  = address_array.join(", ")
-        group_array = groups.map { |k,v| "#{k}: #{v.map { |a| a.decoded }.join(", ")};" }
-        group_text  = group_array.join(" ")
+        group_text = serialize_groups(", ", &:decoded)
         return_array = [address_text, group_text].reject { |a| Utilities.blank?(a) }
         return_array.join(", ")
+      end
+
+      def serialize_groups(separator, &format_address)
+        grouped_addresses = groups
+
+        (group_names | grouped_addresses.keys).map do |group_name|
+          if (addresses = grouped_addresses[group_name])
+            "#{group_name}: #{addresses.map(&format_address).join(separator)};"
+          else
+            # The parser retains quoted-pair escapes in group names.
+            escaped_name = group_name.gsub(/\\.|"/) { |part| part == '"' ? '\\"' : part }
+            %("#{escaped_name}":;)
+          end
+        end.join(separator)
       end
 
       def get_group_addresses(group_list)
